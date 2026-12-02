@@ -1245,3 +1245,39 @@ func TestIniParseSectionOrderIsStable(t *testing.T) {
 		assertString(t, opts.Value, "named")
 	}
 }
+
+func TestWriteReadIniQuotePrefixedString(t *testing.T) {
+	// A string value that begins with a double quote must survive a
+	// Write -> Parse round trip. The INI reader always unquotes a value
+	// that starts with '"', so the writer has to quote such values too;
+	// otherwise the quotes are stripped (data loss) or Parse fails with
+	// "invalid syntax" on an unbalanced quote.
+	for _, value := range []string{`"hello"`, `"abc`, `a"b`} {
+		var in struct {
+			Value string `long:"value"`
+		}
+
+		in.Value = value
+
+		p := NewParser(&in, Default)
+		ip := NewIniParser(p)
+
+		var buf bytes.Buffer
+		ip.Write(&buf, IniDefault)
+
+		var out struct {
+			Value string `long:"value"`
+		}
+
+		op := NewParser(&out, Default)
+		oip := NewIniParser(op)
+
+		if err := oip.Parse(bytes.NewReader(buf.Bytes())); err != nil {
+			t.Fatalf("parse-back failed for %q: %s\nwritten:\n%s", value, err, buf.String())
+		}
+
+		if out.Value != value {
+			t.Errorf("round trip changed value: in=%q out=%q\nwritten:\n%s", value, out.Value, buf.String())
+		}
+	}
+}

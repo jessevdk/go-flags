@@ -317,7 +317,7 @@ func writeGroupIni(cmd *Command, group *Group, namespace string, writer io.Write
 }
 
 func writeOption(writer io.Writer, optionName string, optionType reflect.Kind, optionKey string, keyValueDelim string, optionValue string, commentOption bool, forceQuote bool) {
-	if forceQuote || (optionType == reflect.String && !isPrint(optionValue)) {
+	if forceQuote || (optionType == reflect.String && (!isPrint(optionValue) || strings.HasPrefix(optionValue, `"`))) {
 		optionValue = strconv.Quote(optionValue)
 	}
 
